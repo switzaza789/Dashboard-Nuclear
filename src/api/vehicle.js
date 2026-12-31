@@ -1,6 +1,39 @@
 import axios from 'axios';
+import Papa from 'papaparse';
 
 const VEHICLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1Kd51jWBbsAkXVvBAt0KF1aTtq8RUBh9cArqGZaDFI9Q/gviz/tq?tqx=out:csv&gid=1508392092';
+const CAR_USAGE_CSV_URL = 'https://docs.google.com/spreadsheets/d/1Kd51jWBbsAkXVvBAt0KF1aTtq8RUBh9cArqGZaDFI9Q/gviz/tq?tqx=out:csv&sheet=CAR_USAGE';
+
+const normalizePlate = (plate) => String(plate || '').replace(/\s+/g, '').toLowerCase();
+
+async function fetchActiveCarUsageMap() {
+  try {
+    const res = await axios.get(CAR_USAGE_CSV_URL, { responseType: 'text' });
+    const parsed = Papa.parse(res.data, { header: true, skipEmptyLines: true });
+    const activeMap = {};
+
+    (parsed.data || []).forEach(row => {
+      const plate = (row['ทะเบียนรถ'] || '').trim();
+      if (!plate) return;
+      const status = (row['สถานะ'] || '').trim();
+      const returnTime = (row['เวลาคืน'] || '').trim();
+      if (status.includes('คืน') || returnTime) return;
+
+      const user = (row['ผู้ใช้รถ'] || row['Employee Name'] || row['ผู้บันทึกรับรถ'] || '').trim();
+      activeMap[normalizePlate(plate)] = {
+        user: user || 'ไม่ระบุชื่อ',
+        startTime: (row['เวลาออก'] || '').trim(),
+        destination: (row['จุดหมาย / วัตถุประสงค์'] || '').trim(),
+        status: status || 'กำลังใช้งาน',
+      };
+    });
+
+    return activeMap;
+  } catch (err) {
+    console.warn('Could not fetch CAR_USAGE sheet:', err);
+    return {};
+  }
+}
 
 // Helper parser for simple CSV with quoted fields
 function parseCSV(csvText) {
@@ -229,7 +262,10 @@ function calculateMaintenanceDueDate(lastDateStr, intervalMonths, label, icon) {
 
 export async function fetchVehicleData() {
   try {
-    const res = await axios.get(VEHICLE_SHEET_CSV_URL, { responseType: 'text' });
+    const [res, activeUsageMap] = await Promise.all([
+      axios.get(VEHICLE_SHEET_CSV_URL, { responseType: 'text' }),
+      fetchActiveCarUsageMap(),
+    ]);
     const rows = parseCSV(res.data);
     
     if (rows.length <= 1) return [];
@@ -410,7 +446,8 @@ export async function fetchVehicleData() {
         note,
         overallStatus,
         riskReasons,
-        minDaysDiff
+        minDaysDiff,
+        activeUsage: activeUsageMap[normalizePlate(licensePlate)] || null
       };
     }).filter(v => v.licensePlate && v.licensePlate !== 'ไม่ระบุทะเบียน');
 

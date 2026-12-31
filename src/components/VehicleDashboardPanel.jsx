@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Car, RefreshCw, ArrowLeft, Calendar, Gauge, ShieldAlert, Wrench, Battery, AlertTriangle, CheckCircle2, AlertCircle, Info, Clock } from 'lucide-react';
+import { Car, RefreshCw, ArrowLeft, Calendar, Gauge, ShieldAlert, Wrench, Battery, AlertTriangle, CheckCircle2, AlertCircle, Info, Clock, User } from 'lucide-react';
 import { fetchVehicleData, extractDriveFileId } from '../api/vehicle';
 
 const formatShortDate = (dateStr) => {
@@ -91,14 +91,16 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
     let danger = 0;
     let warning = 0;
     let normal = 0;
+    let inUse = 0;
 
     vehicles.forEach(v => {
       if (v.overallStatus === 'danger') danger++;
       else if (v.overallStatus === 'warning') warning++;
       else normal++;
+      if (v.activeUsage) inUse++;
     });
 
-    return { danger, warning, normal, total: vehicles.length };
+    return { danger, warning, normal, inUse, total: vehicles.length };
   }, [vehicles]);
 
   const getStatusBadge = (status, compact = false) => {
@@ -241,6 +243,12 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
                 ใกล้เตือน {riskSummary.warning}
               </span>
             )}
+            {riskSummary.inUse > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-200 font-semibold">
+                <User size={10} className="text-sky-400" />
+                ใช้งาน {riskSummary.inUse}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               ปกติ {riskSummary.normal}
@@ -307,7 +315,26 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
                   <ShieldAlert size={15} className="text-red-400" />
                   <span>รายการแจ้งเตือนสาเหตุความเสี่ยง:</span>
                 </div>
-                <div className="flex flex-col gap-1">
+                {selectedVehicle.activeUsage && (
+              <div className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-100 text-[11px] flex flex-col gap-0.5">
+                <div className="flex items-center gap-1.5 font-semibold text-sky-300">
+                  <User size={12} className="shrink-0" />
+                  <span>กำลังใช้งานโดย: {selectedVehicle.activeUsage.user}</span>
+                </div>
+                {selectedVehicle.activeUsage.startTime && (
+                  <div className="text-[10px] text-sky-200/80 font-mono">
+                    ออก: {selectedVehicle.activeUsage.startTime}
+                  </div>
+                )}
+                {selectedVehicle.activeUsage.destination && (
+                  <div className="text-[10px] text-[var(--text-secondary)]">
+                    ปลายทาง: {selectedVehicle.activeUsage.destination}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1">
                   {selectedVehicle.riskReasons.map((reason, idx) => (
                     <div
                       key={idx}
@@ -457,11 +484,13 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
                   setHoveredVehicle({ vehicle: v, rect });
                 }}
                 onMouseLeave={() => setHoveredVehicle(null)}
-                className={`bg-[var(--bg-elevated)]/80 hover:bg-[var(--bg-hover)] border ${v.overallStatus === 'danger'
-                    ? 'border-red-500/50'
-                    : v.overallStatus === 'warning'
-                      ? 'border-amber-500/45'
-                      : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                className={`bg-[var(--bg-elevated)]/80 hover:bg-[var(--bg-hover)] border ${v.activeUsage
+                    ? 'border-sky-400/60'
+                    : v.overallStatus === 'danger'
+                      ? 'border-red-500/50'
+                      : v.overallStatus === 'warning'
+                        ? 'border-amber-500/45'
+                        : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                   } rounded-xl ${layoutConfig.padding} flex flex-row gap-2.5 transition-colors cursor-pointer group relative overflow-hidden select-none items-stretch`}
               >
                 {/* LEFT COLUMN: Thumbnail with crisp gradient & model/plate */}
@@ -506,6 +535,14 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
                         {v.licensePlate}
                       </span>
                     </div>
+
+                    {/* Active Driver Badge (from CAR_USAGE) */}
+                    {v.activeUsage && (
+                      <div className="absolute bottom-1 left-1 right-1 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/90 text-slate-950 text-[9.5px] font-bold shadow truncate">
+                        <User size={10} className="shrink-0" />
+                        <span className="truncate">{v.activeUsage.user}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -596,6 +633,25 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
               </div>
               {getStatusBadge(hv.overallStatus, true)}
             </div>
+
+            {hv.activeUsage && (
+              <div className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-100 text-[11px] flex flex-col gap-0.5">
+                <div className="flex items-center gap-1.5 font-semibold text-sky-300">
+                  <User size={12} className="shrink-0" />
+                  <span>กำลังใช้งานโดย: {hv.activeUsage.user}</span>
+                </div>
+                {hv.activeUsage.startTime && (
+                  <div className="text-[10px] text-sky-200/80 font-mono">
+                    ออก: {hv.activeUsage.startTime}
+                  </div>
+                )}
+                {hv.activeUsage.destination && (
+                  <div className="text-[10px] text-[var(--text-secondary)]">
+                    ปลายทาง: {hv.activeUsage.destination}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-col gap-1">
               {hv.riskReasons && hv.riskReasons.length > 0 ? (
