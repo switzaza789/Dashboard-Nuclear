@@ -8,4 +8,17 @@ export default defineConfig({
     tailwindcss(),
     react()
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom)[\\/]/ },
+            { name: 'vendor-charts', test: /node_modules[\\/]recharts[\\/]/ },
+            { name: 'vendor-utils', test: /node_modules[\\/](date-fns|axios|papaparse|lucide-react)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 })

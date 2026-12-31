@@ -1,7 +1,7 @@
-import { useRef, useState, useEffect, useMemo } from 'react';
-import { format } from 'date-fns';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Users, Settings, X } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CalendarDays, Clock, Users, Settings, X } from 'lucide-react';
 import EmployeeCard from './EmployeeCard';
+import DatePickerPopover from './DatePickerPopover';
 
 const CalendarDashboardPanel = ({
   data: { processedEmployees, visibleEmployees = [], hiddenEmployeeEmails = [], teamOverview, loading, currentDate, currentTimeReal },
@@ -11,7 +11,6 @@ const CalendarDashboardPanel = ({
   isAutoPlay = false,
   placement = { columnSpan: 1, rowSpan: 1 }
 }) => {
-  const dateInputRef = useRef(null);
   const [showSettingsPopover, setShowSettingsPopover] = useState(false);
   const [scheduleViewMode, setScheduleViewMode] = useState('weekly'); // 'weekly' | 'daily'
   const [countdown, setCountdown] = useState(60);
@@ -79,176 +78,122 @@ const CalendarDashboardPanel = ({
     return () => window.removeEventListener('click', handleClose);
   }, [showSettingsPopover]);
 
-  const getDisplayDate = () => {
-    return currentDate.toLocaleDateString('th-TH', { 
-      year: 'numeric', month: 'short', day: 'numeric' 
-    });
-  };
-
-  const handleDateClick = () => {
-    if (dateInputRef.current) {
-      try {
-        dateInputRef.current.showPicker();
-      } catch {
-        dateInputRef.current.focus();
-      }
-    }
-  };
-
   return (
-    <div className={`flex flex-col h-full min-h-0 min-w-0 bg-[#0f172a]/30 backdrop-blur-md rounded-2xl ${isSplitView ? 'p-3.5 border border-white/10' : 'p-6 md:p-8'} relative overflow-hidden`}>
+    <div className={`flex flex-col h-full min-h-0 min-w-0 panel-surface rounded-2xl ${isSplitView ? 'p-3.5' : 'p-6 md:p-8'} relative overflow-hidden`}>
       
-      {/* 🚀 STRICT SINGLE LINE TOP HEADER BAR WITH NO OVERLAP */}
-      <div className="mb-2.5 shrink-0 pb-2 border-b border-[#1f2937]/80">
-        <div className="flex items-center justify-between gap-1.5 w-full flex-nowrap overflow-x-auto custom-scrollbar-none pr-8">
-          
-          {/* 👈 LEFT: TITLE + STATUS SUMMARY + SETTINGS BUTTON ⚙️ */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <h1 className="text-sm font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500 whitespace-nowrap">
-              Schedule
-            </h1>
+      {/* Clean 2-Row Passive Header */}
+      <div className="mb-3 shrink-0 pb-2.5 border-b border-[var(--border-subtle)] flex flex-col gap-2">
+        {/* Row 1: Title + Status Pills + Tools Button */}
+        <div className="flex items-center justify-between gap-2 w-full pr-8">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="p-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-sky-400">
+                <CalendarDays size={15} />
+              </div>
+              <h1 className="text-sm font-semibold text-[var(--text-main)] tracking-tight whitespace-nowrap">
+                ตารางทีม
+              </h1>
+            </div>
             
-            {/* Status Summary Badge */}
-            <div className="flex items-center gap-1 bg-[#1f2937]/90 border border-[#374151] rounded-full px-2 py-0.5 text-[9.5px] font-semibold shadow-sm backdrop-blur-sm">
-              <span className="flex items-center gap-1 text-emerald-400 whitespace-nowrap" title="ว่าง / อยู่ที่ออฟฟิศ">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div> ว่าง: {teamOverview.available}
+            <div className="flex items-center gap-1.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums">
+              <span className="flex items-center gap-1.5 text-emerald-300 whitespace-nowrap" title="ว่าง / อยู่ที่ออฟฟิศ">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                ว่าง {teamOverview.available}
               </span>
               {teamOverview.busy > 0 && (
-                <span className="flex items-center gap-1 text-pink-400 border-l border-[#374151] pl-1 whitespace-nowrap">
-                  <div className="w-1.5 h-1.5 rounded-full bg-pink-400"></div> ติดงาน: {teamOverview.busy}
+                <span className="flex items-center gap-1.5 text-rose-300 border-l border-[var(--border-subtle)] pl-2 whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                  ติดงาน {teamOverview.busy}
                 </span>
               )}
               {teamOverview.wfh > 0 && (
-                <span className="flex items-center gap-1 text-blue-400 border-l border-[#374151] pl-1 whitespace-nowrap">
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-400"></div> WFH: {teamOverview.wfh}
+                <span className="flex items-center gap-1.5 text-indigo-300 border-l border-[var(--border-subtle)] pl-2 whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                  WFH {teamOverview.wfh}
                 </span>
               )}
               {teamOverview.onLeave > 0 && (
-                <span className="flex items-center gap-1 text-red-400 border-l border-[#374151] pl-1 whitespace-nowrap">
-                  <div className="w-1.5 h-1.5 rounded-full bg-red-400"></div> ลา: {teamOverview.onLeave}
+                <span className="flex items-center gap-1.5 text-amber-300 border-l border-[var(--border-subtle)] pl-2 whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  ลา {teamOverview.onLeave}
                 </span>
               )}
             </div>
-
-            {/* ⚙️ Settings Button */}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowSettingsPopover(true);
-              }}
-              className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-cyan-400 border border-gray-700 transition-colors cursor-pointer shrink-0"
-              title="ซ่อน/แสดง การ์ดพนักงาน"
-            >
-              <Settings size={13} />
-            </button>
-
-            {/* 👥 Manage Staff Config Button */}
-            {onOpenManageEmployeesModal && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenManageEmployeesModal();
-                }}
-                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 hover:text-emerald-300 border border-slate-700 hover:border-emerald-500/50 transition-all cursor-pointer shrink-0 flex items-center gap-1 text-[10px] font-bold shadow-sm"
-                title="จัดการรายชื่อพนักงานและสถานะ Active/Inactive ใน Config"
-              >
-                <Users size={12} />
-                <span className="hidden sm:inline">จัดการพนักงาน</span>
-              </button>
-            )}
           </div>
 
-          {/* 🎯 RIGHT: ALL CONTROLS IN 1 SINGLE ROW */}
-          <div className="flex items-center gap-1 shrink-0">
-            {/* 0. ปุ่มสลับโหมดการแสดงผล (รายสัปดาห์ / รายวัน) */}
-            <div className="flex items-center bg-gray-900 border border-gray-700 rounded-lg p-0.5 shadow-sm text-[9.5px] font-bold">
-              <button
-                onClick={() => setScheduleViewMode('weekly')}
-                className={`px-2 py-0.5 rounded transition-all cursor-pointer whitespace-nowrap ${scheduleViewMode === 'weekly' ? 'bg-cyan-600 text-white font-extrabold shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
-                title="แสดงตารางปฏิทินแบบรายสัปดาห์ (7 วัน)"
-              >
-                📅 รายสัปดาห์
-              </button>
-              <button
-                onClick={() => setScheduleViewMode('daily')}
-                className={`px-2 py-0.5 rounded transition-all cursor-pointer whitespace-nowrap ${scheduleViewMode === 'daily' ? 'bg-cyan-600 text-white font-extrabold shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
-                title="แสดงตารางปฏิทินแบบรายวันบอกช่วงเวลา"
-              >
-                ⏰ รายวัน
-              </button>
-            </div>
-
-            {/* 1. ปุ่มสลับวัน (‹ วันนี้ ›) */}
-            <div className="flex items-center bg-[#1f2937]/90 border border-gray-700 rounded-lg p-0.5 shadow-sm">
-              <button 
-                onClick={prevDay}
-                className="p-0.5 hover:bg-gray-700 rounded text-gray-300 hover:text-white transition-colors"
-                title="วันก่อนหน้า"
-              >
-                <ChevronLeft size={12} />
-              </button>
-              <button 
-                onClick={goToday}
-                className="px-1.5 py-0.5 text-[9.5px] font-bold text-cyan-400 hover:bg-gray-700 rounded transition-colors whitespace-nowrap"
-                title="ไปยังวันนี้"
-              >
-                วันนี้
-              </button>
-              <button 
-                onClick={nextDay}
-                className="p-0.5 hover:bg-gray-700 rounded text-gray-300 hover:text-white transition-colors"
-                title="วันถัดไป"
-              >
-                <ChevronRight size={12} />
-              </button>
-            </div>
-
-            {/* 2. ตัวเลือกวันที่ต้องการดู */}
-            <div 
-              className="relative cursor-pointer flex items-center gap-1 px-2 py-0.5 bg-gray-800/90 hover:bg-gray-700 rounded-lg border border-gray-700 transition-all text-[10.5px] font-semibold text-gray-200 shadow-sm"
-              onClick={handleDateClick}
-              title="คลิกเพื่อเลือกวันที่ต้องการดู"
-            >
-              <CalendarIcon size={11} className="text-cyan-400 shrink-0" />
-              <span className="font-mono whitespace-nowrap">{getDisplayDate()}</span>
-              <input 
-                ref={dateInputRef}
-                type="date"
-                value={format(currentDate, 'yyyy-MM-dd')}
-                onChange={(e) => {
-                  if (e.target.value) setCurrentDate(new Date(e.target.value));
-                }}
-                className="absolute bottom-0 left-0 w-0 h-0 opacity-0 pointer-events-none"
-              />
-            </div>
-
-            {/* 3. ปุ่ม ปฏิทินแบบเต็ม & เปรียบเทียบทีม */}
-            <button
-              onClick={() => setFullCalendarOpen(true)}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-700/60 text-[10px] font-semibold transition-all shadow-sm cursor-pointer whitespace-nowrap"
-              title="เปิดดูปฏิทินเต็มเดือน (Full Calendar)"
-            >
-              <CalendarIcon size={11} />
-              <span>ปฏิทินแบบเต็ม</span>
-            </button>
-
-            <button
-              onClick={() => setCompareModalOpen(true)}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-950/80 hover:bg-purple-900 text-purple-300 border border-purple-700/60 text-[10px] font-semibold transition-all shadow-sm cursor-pointer whitespace-nowrap"
-              title="เปรียบเทียบตารางงานพนักงานทุกคน"
-            >
-              <Users size={11} />
-              <span>เปรียบเทียบทีม</span>
-            </button>
-          </div>
-
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowSettingsPopover(true);
+            }}
+            className="p-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-subtle)] transition-colors shrink-0"
+            title="เมนูตารางทีม & ตั้งค่าการแสดงผล"
+            aria-label="Team schedule menu and settings"
+          >
+            <Settings size={13} />
+          </button>
         </div>
 
-        {/* ⏱️ COUNTDOWN PROGRESS BAR FOR AUTO-ROTATION */}
+        {/* Row 2: View Switch + Modern Date Picker */}
+        <div className="flex items-center justify-between gap-2 w-full flex-wrap">
+          <div className="flex items-center bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-lg p-0.5 text-[11px] font-medium">
+            <button
+              onClick={() => setScheduleViewMode('weekly')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors whitespace-nowrap ${
+                scheduleViewMode === 'weekly'
+                  ? 'bg-[var(--bg-hover)] text-[var(--text-main)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <CalendarDays size={12} />
+              <span>สัปดาห์</span>
+            </button>
+            <button
+              onClick={() => setScheduleViewMode('daily')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors whitespace-nowrap ${
+                scheduleViewMode === 'daily'
+                  ? 'bg-[var(--bg-hover)] text-[var(--text-main)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <Clock size={12} />
+              <span>รายวัน</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              onClick={prevDay}
+              className="p-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-subtle)] transition-colors"
+              title="วันก่อนหน้า"
+              aria-label="Previous day"
+            >
+              <ChevronLeft size={13} />
+            </button>
+            <DatePickerPopover value={currentDate} onChange={setCurrentDate} />
+            <button
+              onClick={nextDay}
+              className="p-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-subtle)] transition-colors"
+              title="วันถัดไป"
+              aria-label="Next day"
+            >
+              <ChevronRight size={13} />
+            </button>
+            <button
+              onClick={goToday}
+              className="px-2 py-1 text-[11px] font-semibold text-sky-300 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] rounded-lg transition-colors whitespace-nowrap"
+              title="ไปยังวันนี้"
+            >
+              วันนี้
+            </button>
+          </div>
+        </div>
+
+        {/* Auto-rotation progress bar */}
         {(isAutoPlay || isTvMode) && (
-          <div className="w-full bg-slate-800/80 h-1 rounded-full overflow-hidden mt-1.5 border border-cyan-900/40 relative">
+          <div className="w-full bg-[var(--bg-elevated)] h-0.5 rounded-full overflow-hidden relative">
             <div 
-              className="bg-gradient-to-r from-cyan-400 via-blue-500 to-cyan-400 h-full rounded-full transition-all duration-1000 ease-linear shadow-[0_0_10px_#06b6d4]"
+              className="bg-sky-400 h-full rounded-full transition-all duration-1000 ease-linear"
               style={{ width: `${(countdown / 60) * 100}%` }}
               title={`จะสลับเป็นมุมมอง ${scheduleViewMode === 'weekly' ? 'รายวัน' : 'รายสัปดาห์'} ในอีก ${countdown} วินาที`}
             />
@@ -302,6 +247,45 @@ const CalendarDashboardPanel = ({
             </button>
           </div>
 
+          {/* Quick Tools Moved Out of Header */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowSettingsPopover(false);
+                setFullCalendarOpen(true);
+              }}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-main)] border border-[var(--border-subtle)] text-xs font-medium transition-colors"
+            >
+              <CalendarIcon size={13} className="text-sky-400" />
+              <span>ปฏิทินเต็มเดือน</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowSettingsPopover(false);
+                setCompareModalOpen(true);
+              }}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-main)] border border-[var(--border-subtle)] text-xs font-medium transition-colors"
+            >
+              <Users size={13} className="text-indigo-400" />
+              <span>เปรียบเทียบทีม</span>
+            </button>
+            {onOpenManageEmployeesModal && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSettingsPopover(false);
+                  onOpenManageEmployeesModal();
+                }}
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-emerald-300 border border-[var(--border-subtle)] text-xs font-medium transition-colors"
+              >
+                <Users size={13} className="text-emerald-400" />
+                <span>จัดการพนักงาน</span>
+              </button>
+            )}
+          </div>
+
           {/* Employee Card Visibility Settings */}
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px', paddingRight: '4px' }} className="custom-scrollbar">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -340,10 +324,10 @@ const CalendarDashboardPanel = ({
                   >
                     <div className="flex items-center gap-2">
                       <div 
-                        className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] text-white"
-                        style={{ backgroundColor: emp.color }}
+                        className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] text-white shrink-0"
+                        style={{ backgroundColor: emp.calendarColor || emp.color || '#334155' }}
                       >
-                        {emp.shortName}
+                        {emp.shortName || (emp.name || '?').slice(0, 2).toUpperCase()}
                       </div>
                       <span className="text-xs font-semibold">{emp.name}</span>
                     </div>

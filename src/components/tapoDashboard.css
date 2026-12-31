@@ -1,41 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
-
-@keyframes pulse {
-  0% { opacity: 0.5; }
-  50% { opacity: 1; }
-  100% { opacity: 0.5; }
-}
-
 .tapo-dashboard-container {
-  --bg-dark: #0f172a;
-  --bg-panel: rgba(30, 41, 59, 0.7);
+  --bg-dark: var(--bg-surface, #0d1320);
+  --bg-panel: var(--bg-elevated, #141c2e);
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --accent-blue: #38bdf8;
-  --accent-green: #4ade80;
-  --border: rgba(255, 255, 255, 0.1);
+  --accent-green: #22c55e;
+  --border: rgba(148, 163, 184, 0.14);
 
-  font-family: 'Inter', sans-serif;
-  background-color: var(--bg-dark);
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(74, 222, 128, 0.12) 0px, transparent 50%);
+  font-family: var(--font-sans);
+  background-color: var(--bg-surface, #0d1320);
   color: var(--text-main);
-  padding: 12px;
+  padding: 14px;
   box-sizing: border-box;
   height: 100%;
   width: 100%;
   display: flex;
   flex-direction: column;
   position: relative;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.5);
 
   .glass-panel {
-    background: var(--bg-panel);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(20, 28, 46, 0.7);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+    box-shadow: none;
   }
 
   .dashboard-content {
@@ -47,46 +37,36 @@
     height: 100%;
   }
 
-  .modern-select {
-    background: rgba(15, 23, 42, 0.8);
+  .modern-select,
+  .modern-input {
+    background: var(--bg-canvas, #060a12);
     color: var(--text-main);
-    border: 1px solid var(--border);
+    border: 1px solid rgba(148, 163, 184, 0.2);
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: 10px;
     font-size: 0.85rem;
     outline: none;
+    transition: border-color 180ms ease;
+  }
+
+  .modern-select {
     cursor: pointer;
     -webkit-appearance: none;
     appearance: none;
-    transition: all 0.2s ease;
   }
 
   .modern-select:hover,
-  .modern-select:focus {
-    border-color: rgba(6, 182, 212, 0.5);
-  }
-
-  .modern-input {
-    background: rgba(15, 23, 42, 0.8);
-    color: var(--text-main);
-    border: 1px solid var(--border);
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    outline: none;
-    transition: all 0.2s ease;
-  }
-
+  .modern-select:focus,
   .modern-input:hover,
   .modern-input:focus {
-    border-color: rgba(6, 182, 212, 0.5);
+    border-color: rgba(56, 189, 248, 0.55);
   }
 
   .chart-container {
     padding: 12px;
     display: flex;
     flex-direction: column;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color 200ms ease, background-color 200ms ease;
   }
 
   .chart-container.expanded-fullscreen {
@@ -98,32 +78,26 @@
     height: auto;
     width: auto;
     z-index: 100000;
-    background: rgba(15, 23, 42, 0.98);
+    background: rgba(13, 19, 32, 0.98);
     backdrop-filter: blur(16px);
-    box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
-    border: 1px solid rgba(6, 182, 212, 0.4);
-    border-radius: 24px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 20px;
     padding: 24px;
   }
 
-  /* Custom Legend Pill Items */
   .custom-legend-item {
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .custom-legend-item:hover {
-    transform: scale(1.02);
+    transition: background-color 180ms ease, border-color 180ms ease;
   }
 
   .legend-axis {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* --- Compact Mode Overrides for Dashboard Grid Slots --- */
   &.is-compact-mode {
     height: 100%;
-    padding: 8px;
-    background-image: none;
+    padding: 12px 14px;
 
     .dashboard-content {
       max-width: 100%;
@@ -132,7 +106,7 @@
     }
 
     .chart-container {
-      padding: 8px 10px;
+      padding: 10px 12px;
     }
   }
 }

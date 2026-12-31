@@ -1,11 +1,11 @@
 export const getDefaultDashboardLayout = () => ({
   version: 1,
   placements: {
-    calendar: { column: 1, row: 1, columnSpan: 1, rowSpan: 1 },
+    calendar: { column: 1, row: 1, columnSpan: 1, rowSpan: 2 },
     'reserved-4': { column: 1, row: 2, columnSpan: 1, rowSpan: 1 },
-    tapo: { column: 2, row: 1, columnSpan: 1, rowSpan: 1 },
+    tapo: { column: 2, row: 1, columnSpan: 1, rowSpan: 2 },
     'reserved-5': { column: 2, row: 2, columnSpan: 1, rowSpan: 1 },
-    'reserved-6': { column: 3, row: 1, columnSpan: 1, rowSpan: 1 },
+    'reserved-6': { column: 3, row: 1, columnSpan: 1, rowSpan: 2 },
     'reserved-3': { column: 3, row: 2, columnSpan: 1, rowSpan: 1 },
   },
 });

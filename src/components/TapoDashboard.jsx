@@ -12,29 +12,34 @@ const CustomLegend = ({ payload, onHover, type, isTwoColumns = false }) => {
   if (!payload || payload.length === 0) return null;
   
   return (
-    <div className={`custom-legend w-full mb-1 ${isTwoColumns ? 'grid grid-cols-2 gap-1 sm:gap-1.5' : 'flex flex-col gap-1'}`}>
+    <div className={`custom-legend w-full mb-1.5 ${isTwoColumns ? 'grid grid-cols-2 gap-1.5' : 'flex flex-col gap-1.5'}`}>
       {payload.map((entry, index) => {
         const valText = type === 'temp' ? entry.latestTemp : entry.latestHum;
         const displayName = entry.name.toLowerCase() === 'haier' ? 'Haier' : entry.name;
         return (
           <div 
             key={`item-${index}`} 
-            className="custom-legend-item px-2.5 py-1 rounded-xl border flex items-center justify-between gap-1.5 text-[11px] font-bold cursor-pointer transition-all w-full shrink-0"
+            className="custom-legend-item px-2 py-1 rounded-xl border flex items-center justify-between gap-1.5 text-[10.5px] font-medium cursor-pointer w-full shrink-0"
             onMouseEnter={() => onHover && onHover(entry.id)}
             onMouseLeave={() => onHover && onHover(null)}
             style={{ 
-              boxShadow: entry.isHovered ? `0 0 12px ${entry.color}` : 'none',
-              borderColor: entry.isHovered ? entry.color : 'rgba(255, 255, 255, 0.12)',
-              backgroundColor: entry.isHovered ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.75)',
-              transform: entry.isHovered ? 'scale(1.01)' : 'none'
+              borderColor: entry.isHovered ? entry.color : 'rgba(148, 163, 184, 0.14)',
+              backgroundColor: entry.isHovered ? 'rgba(27, 37, 58, 0.95)' : 'rgba(6, 10, 18, 0.65)',
             }}
           >
-            <span style={{ color: entry.color }} className="font-bold flex items-center gap-1.5 truncate text-[11px]">
-              <span className="shrink-0 text-xs">{entry.icon}</span> 
-              <span className="truncate">{displayName}:</span>
+            <span className="flex items-center gap-1 truncate min-w-0 text-[var(--text-secondary)]">
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: entry.color }}
+                aria-hidden="true"
+              />
+              <span className="truncate">{displayName}</span>
             </span>
-            <span className="legend-axis text-white font-extrabold text-[12px] tracking-wide shrink-0 ml-auto font-mono">
-              {valText} {type === 'temp' ? '°C' : '%'}
+            <span className="legend-axis text-[var(--text-main)] font-semibold text-[11px] tracking-tight shrink-0 ml-auto">
+              {valText}
+              <span className="text-[9.5px] text-[var(--text-muted)] ml-0.5 font-normal">
+                {type === 'temp' ? '°C' : '%'}
+              </span>
             </span>
           </div>
         );
@@ -132,9 +137,30 @@ export default function TapoDashboard({
   onToggleFullscreen,
   placement = { columnSpan: 1, rowSpan: 1 } 
 }) {
-  const [rooms, setRooms] = useState(CONFIG.rooms);
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [rooms, setRooms] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('tapo_cache_v1') || 'null');
+      return cached?.rooms?.length ? cached.rooms : CONFIG.rooms;
+    } catch {
+      return CONFIG.rooms;
+    }
+  });
+  const [data, setData] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('tapo_cache_v1') || 'null');
+      return Array.isArray(cached?.data) ? cached.data : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('tapo_cache_v1') || 'null');
+      return !(Array.isArray(cached?.data) && cached.data.length > 0);
+    } catch {
+      return true;
+    }
+  });
   const [error, setError] = useState(null);
   
   // Controls state
@@ -293,6 +319,15 @@ export default function TapoDashboard({
 
         const mergedData = Array.from(timeMap.values()).sort((a, b) => a.timestamp - b.timestamp);
         setData(mergedData);
+        try {
+          localStorage.setItem('tapo_cache_v1', JSON.stringify({
+            rooms: currentRooms,
+            data: mergedData.slice(-200),
+            ts: Date.now(),
+          }));
+        } catch {
+          // Ignore storage quota errors
+        }
       } catch (err) {
         console.error('Fetch Tapo Error:', err);
         setError(err.message);
@@ -532,13 +567,18 @@ export default function TapoDashboard({
     <div className={`tapo-dashboard-container w-full h-full flex flex-col min-w-0 min-h-0 overflow-hidden ${viewMode === 'split' ? 'is-split-view' : ''} ${displayMode === 'compact' ? 'is-compact-mode' : ''} ${is1x1 ? 'is-layout-1x1' : ''} ${is2x1 ? 'is-layout-2x1' : ''} ${is1x2 ? 'is-layout-1x2' : ''} ${is2x2 ? 'is-layout-2x2' : ''}`}>
       <div className="dashboard-content flex flex-col flex-1 min-h-0 w-full">
         {/* Top Header */}
-        <div className="dashboard-header flex items-center justify-between px-2 py-1 border-b border-gray-800/40 mb-1.5 shrink-0">
+        <div className="dashboard-header flex items-center justify-between pb-2 border-b border-[var(--border-subtle)] mb-2.5 shrink-0 pr-8 gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-xs sm:text-sm font-bold text-gray-200 truncate m-0">Tapo Central Dashboard</h2>
+            <div className="p-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-sky-400 shrink-0">
+              <Thermometer size={14} />
+            </div>
+            <h2 className="text-sm font-semibold text-[var(--text-main)] whitespace-nowrap m-0 tracking-tight">
+              เซนเซอร์ Tapo
+            </h2>
             {latestTimeStr !== 'N/A' && (
-              <span className="px-1.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 text-[9.5px] font-bold font-mono shadow-sm flex items-center gap-1 shrink-0">
-                <Clock size={10} className="text-cyan-400" />
-                <span className="truncate">อัปเดต: {latestTimeStr}</span>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-[10px] font-medium font-mono tabular-nums shrink-0">
+                <Clock size={10} className="text-emerald-400" />
+                <span className="truncate">{latestTimeStr}</span>
               </span>
             )}
           </div>
@@ -549,16 +589,18 @@ export default function TapoDashboard({
                 e.stopPropagation();
                 setShowSettingsPopover(true);
               }}
-              className="p-1 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 hover:border-cyan-500/50 rounded-lg text-cyan-400 hover:text-white transition-all shadow-sm flex items-center justify-center cursor-pointer"
+              className="p-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors flex items-center justify-center"
               title="ตั้งค่าช่วงเวลาและการกรองห้อง"
+              aria-label="Tapo settings"
             >
               <Settings size={13} />
             </button>
             {onToggleFullscreen && (
               <button 
                 onClick={onToggleFullscreen}
-                className="p-1 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 hover:border-cyan-500/50 rounded-lg text-cyan-400 hover:text-white transition-all shadow-sm flex items-center justify-center cursor-pointer"
+                className="p-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors flex items-center justify-center"
                 title={viewMode === 'tapo' ? "ย่อหน้าต่างกลับเป็นแบบแยกจอ" : "ขยาย Tapo Dashboard เต็มจอ"}
+                aria-label="Toggle Tapo fullscreen"
               >
                 {viewMode === 'tapo' ? <Minimize2 size={13} /> : <Expand size={13} />}
               </button>
@@ -603,7 +645,7 @@ export default function TapoDashboard({
                   <option value="6h">6 ชั่วโมงล่าสุด</option>
                   <option value="24h">24 ชั่วโมงล่าสุด</option>
                   <option value="all">ทั้งหมด (All Time)</option>
-                  <option value="custom">📅 เลือกวันที่เอง...</option>
+                  <option value="custom">เลือกวันที่เอง...</option>
                 </select>
 
                 {timeFilter === 'custom' && (

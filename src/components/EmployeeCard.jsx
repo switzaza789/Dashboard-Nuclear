@@ -63,29 +63,29 @@ const EmployeeCard = ({ employee, currentDate, scheduleViewMode = 'weekly', onOp
   const statusText = status.text;
 
   const statusColor = {
-    red: 'text-red-300 bg-red-950/90 border-red-500/80 shadow-red-950/50',
-    blue: 'text-blue-300 bg-blue-950/90 border-blue-500/80 shadow-blue-950/50',
-    pink: 'text-pink-300 bg-pink-950/90 border-pink-500/80 shadow-pink-950/50',
-    amber: 'text-amber-300 bg-amber-950/90 border-amber-500/80 shadow-amber-950/50',
-    emerald: 'text-emerald-300 bg-emerald-950/90 border-emerald-500/80 shadow-emerald-950/50',
-  }[status.color] || 'text-emerald-300 bg-emerald-950/90 border-emerald-500/80 shadow-emerald-950/50';
+    red: 'text-red-200 bg-red-500/20 border-red-400/50',
+    blue: 'text-indigo-200 bg-indigo-500/20 border-indigo-400/50',
+    pink: 'text-rose-200 bg-rose-500/20 border-rose-400/50',
+    amber: 'text-amber-200 bg-amber-500/20 border-amber-400/50',
+    emerald: 'text-emerald-200 bg-emerald-500/20 border-emerald-400/50',
+  }[status.color] || 'text-emerald-200 bg-emerald-500/20 border-emerald-400/50';
 
   const isLiveNow = status.isLiveNow;
 
-  let avatarBorderColor = '#06b6d4';
+  let avatarBorderColor = '#38bdf8';
   if (isLiveNow || status.source !== 'default') {
-    if (statusColor.includes('red')) avatarBorderColor = '#f87171';
-    else if (statusColor.includes('blue')) avatarBorderColor = '#60a5fa';
-    else if (statusColor.includes('pink')) avatarBorderColor = '#f472b6';
-    else if (statusColor.includes('amber')) avatarBorderColor = '#fbbf24';
-    else if (statusColor.includes('emerald')) avatarBorderColor = '#34d399';
+    if (status.color === 'red') avatarBorderColor = '#ef4444';
+    else if (status.color === 'blue') avatarBorderColor = '#818cf8';
+    else if (status.color === 'pink') avatarBorderColor = '#f43f5e';
+    else if (status.color === 'amber') avatarBorderColor = '#f59e0b';
+    else if (status.color === 'emerald') avatarBorderColor = '#22c55e';
   }
 
   return (
-    <div className="flex flex-col sm:flex-row bg-[#0f172a]/95 rounded-2xl border border-slate-800 p-3 shadow-xl hover:border-cyan-500/50 transition-all duration-200 relative overflow-hidden backdrop-blur-sm gap-3 min-w-0 h-full min-h-0 justify-between items-stretch">
+    <div className="flex flex-col sm:flex-row bg-[var(--bg-elevated)]/75 rounded-2xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-3.5 transition-colors duration-200 relative overflow-hidden gap-3.5 min-w-0 h-full min-h-0 justify-between items-stretch">
 
-      {/* 👈 LEFT SIDEBAR: AVATAR PHOTO (80px) + FLOATING STATUS + TODAY'S EVENTS */}
-      <div className="flex flex-col items-center justify-between sm:w-44 shrink-0 pb-2 sm:pb-0 sm:pr-3 border-b sm:border-b-0 sm:border-r border-slate-800/80 gap-2 text-center">
+      {/* LEFT SIDEBAR: Avatar + Status + Today's Events */}
+      <div className="flex flex-col items-center justify-between sm:w-44 shrink-0 pb-2.5 sm:pb-0 sm:pr-3.5 border-b sm:border-b-0 sm:border-r border-[var(--border-subtle)] gap-2.5 text-center">
 
         {/* Hidden file input for avatar upload */}
         <input
@@ -118,35 +118,35 @@ const EmployeeCard = ({ employee, currentDate, scheduleViewMode = 'weekly', onOp
             </div>
 
             {/* FLOATING STATUS BADGE ON IMAGE */}
-            <div className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full border text-[9px] font-bold ${statusColor} backdrop-blur-md shadow-lg whitespace-nowrap max-w-[95%] truncate flex items-center gap-1 z-10`}>
-              <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse shrink-0" />
+            <div className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold ${statusColor} bg-[var(--bg-surface)]/95 backdrop-blur-sm whitespace-nowrap max-w-[95%] truncate flex items-center gap-1 z-10`}>
+              <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
               <span className="truncate">{statusText}</span>
             </div>
 
             {isLiveNow && (
-              <span className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-cyan-400 border-2 border-slate-900 animate-ping shadow-[0_0_8px_#06b6d4]" />
+              <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-sky-400 border-2 border-[var(--bg-surface)]" />
             )}
           </div>
 
           {/* Employee Name */}
-          <h2 className="text-sm font-extrabold text-white uppercase tracking-wider truncate w-full mt-0.5">
+          <h2 className="text-sm font-semibold text-[var(--text-main)] tracking-tight truncate w-full mt-1">
             {employee.name}
           </h2>
         </div>
 
-        {/* 🕒 งานวันนี้ อยู่ใต้ชื่อการ์ดพนักงาน */}
-        <div className="w-full bg-slate-900/90 p-2 rounded-xl border border-slate-800 flex flex-col gap-1 text-left min-w-0 flex-1 justify-between min-h-0 my-0.5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-0.5 shrink-0">
-            <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1">
-              <Clock size={11} /> งานวันนี้
+        {/* Today's Events */}
+        <div className="w-full bg-[var(--bg-surface)] p-2.5 rounded-xl border border-[var(--border-subtle)] flex flex-col gap-1.5 text-left min-w-0 flex-1 justify-between min-h-0">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1 shrink-0">
+            <span className="text-[11px] font-semibold text-[var(--text-muted)] flex items-center gap-1">
+              <Clock size={12} className="text-sky-400" /> งานวันนี้
             </span>
-            <span className="text-[9px] bg-slate-800 text-cyan-300 font-mono px-1 py-0.2 rounded font-bold border border-slate-700">
+            <span className="text-[10px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-mono tabular-nums px-1.5 py-0.5 rounded font-semibold border border-[var(--border-subtle)]">
               {status.todayEvents.length}
             </span>
           </div>
 
           {status.todayEvents.length === 0 ? (
-            <div className="py-2 text-center text-[10px] text-gray-500 font-medium italic my-auto">
+            <div className="py-2 text-center text-[11px] text-[var(--text-dim)] my-auto">
               ไม่มีงานวันนี้
             </div>
           ) : (
@@ -159,21 +159,21 @@ const EmployeeCard = ({ employee, currentDate, scheduleViewMode = 'weekly', onOp
                 return (
                   <div
                     key={ev.id}
-                    className={`p-1 rounded-lg border text-left flex flex-col gap-0.5 ${isActive
-                        ? 'bg-cyan-950/90 border-cyan-500/80 text-cyan-100 shadow-sm font-bold'
-                        : 'bg-slate-800/70 border-slate-700/60 text-gray-300'
+                    className={`p-1.5 rounded-lg border text-left flex flex-col gap-0.5 ${isActive
+                        ? 'bg-sky-500/12 border-sky-400/40 text-sky-100'
+                        : 'bg-[var(--bg-elevated)]/70 border-[var(--border-subtle)] text-[var(--text-secondary)]'
                       }`}
                   >
                     <div className="flex items-center justify-between gap-1 min-w-0">
-                      <MarqueeText text={ev.title} className="text-[10px] font-bold" />
+                      <MarqueeText text={ev.title} className="text-[11px] font-semibold" />
                       {isActive && (
-                        <span className="text-[7.5px] font-extrabold bg-cyan-400 text-black px-1 py-0.2 rounded leading-none shrink-0">
+                        <span className="text-[9px] font-bold bg-sky-400 text-slate-950 px-1 py-0.2 rounded leading-tight shrink-0">
                           LIVE
                         </span>
                       )}
                     </div>
-                    <span className="text-[8.5px] text-gray-400 font-mono">
-                      {format(start, 'HH:mm')} – {format(end, 'HH:mm')} น.
+                    <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
+                      {format(start, 'HH:mm')}–{format(end, 'HH:mm')} น.
                     </span>
                   </div>
                 );
@@ -188,11 +188,11 @@ const EmployeeCard = ({ employee, currentDate, scheduleViewMode = 'weekly', onOp
             e.stopPropagation();
             onOpenEmployeeModal(employee, events);
           }}
-          className="w-full flex items-center justify-center gap-1 text-[11px] text-cyan-300 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-700/60 rounded-xl py-1 font-bold transition-all shrink-0 cursor-pointer shadow-sm"
+          className="w-full flex items-center justify-center gap-1.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] rounded-xl py-1.5 font-medium transition-colors shrink-0"
           title="ดูตารางงานทั้งสัปดาห์"
         >
-          <CalendarIcon size={12} />
-          <span>ดูตารางสัปดาห์</span>
+          <CalendarIcon size={12} className="text-sky-400" />
+          <span>ดูทั้งสัปดาห์</span>
         </button>
       </div>
 
@@ -237,34 +237,35 @@ const EmployeeCard = ({ employee, currentDate, scheduleViewMode = 'weekly', onOp
                         e.stopPropagation();
                         onOpenDayModal(employee, currentDate, selectedDayEvents);
                       }}
-                      className={`p-2 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer shadow-md ${
+                      className={`p-2 rounded-xl border text-left flex flex-col gap-1 transition-colors cursor-pointer ${
                         isActive
-                          ? 'bg-gradient-to-r from-cyan-950/95 via-slate-900 to-cyan-950/95 border-cyan-400 text-cyan-100 shadow-[0_0_12px_rgba(6,182,212,0.4)] scale-[1.01]'
+                          ? 'bg-sky-500/12 border-sky-400/50 text-sky-100'
                           : isPast
-                            ? 'bg-slate-900/40 border-slate-800/60 text-gray-400 opacity-70'
-                            : 'bg-slate-900/90 border-slate-700/80 hover:bg-slate-800 text-gray-200'
+                            ? 'bg-[var(--bg-surface)]/50 border-[var(--border-subtle)] text-[var(--text-dim)] opacity-75'
+                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md ${
                           isActive 
-                            ? 'bg-cyan-900/90 text-cyan-200 border border-cyan-500/60' 
-                            : 'bg-slate-800 text-cyan-400 border border-slate-700'
+                            ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35' 
+                            : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                         }`}>
-                          🕒 {format(start, 'HH:mm')} – {format(end, 'HH:mm')} น.
+                          <Clock size={11} className="shrink-0" />
+                          {format(start, 'HH:mm')}–{format(end, 'HH:mm')} น.
                         </span>
 
                         {isActive ? (
-                          <span className="text-[8.5px] font-extrabold bg-cyan-400 text-slate-950 px-1.5 py-0.5 rounded-full flex items-center gap-1 shadow-[0_0_8px_#06b6d4]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping" /> LIVE
+                          <span className="text-[10px] font-bold bg-sky-400 text-slate-950 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            LIVE
                           </span>
                         ) : isPast ? (
-                          <span className="text-[8.5px] font-semibold bg-slate-800 text-gray-400 px-1.5 py-0.5 rounded-full border border-slate-700">
+                          <span className="text-[10px] font-medium bg-[var(--bg-elevated)] text-[var(--text-dim)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
                             เสร็จแล้ว
                           </span>
                         ) : (
-                          <span className="text-[8.5px] font-semibold bg-blue-950/80 text-blue-300 px-1.5 py-0.5 rounded-full border border-blue-700/60">
-                            กำลังจะมาถึง
+                          <span className="text-[10px] font-medium bg-indigo-500/15 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-400/25">
+                            ถัดไป
                           </span>
                         )}
                       </div>
@@ -312,25 +313,25 @@ const EmployeeCard = ({ employee, currentDate, scheduleViewMode = 'weekly', onOp
                       e.stopPropagation();
                       onOpenDayModal(employee, day, dayEvents);
                     }}
-                    className={`flex items-center justify-between text-left px-3 py-1.5 rounded-xl border transition-all cursor-pointer group flex-1 ${
+                    className={`flex items-center justify-between text-left px-3 py-1.5 rounded-xl border transition-colors cursor-pointer group flex-1 ${
                       isCurrentDay 
-                        ? 'bg-gradient-to-r from-cyan-950/95 via-slate-900 to-cyan-950/95 border-cyan-400 text-cyan-100 font-extrabold shadow-[0_0_15px_rgba(6,182,212,0.4)] scale-[1.01]' 
-                        : 'bg-slate-900/90 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-gray-200'
+                        ? 'bg-sky-500/12 border-sky-400/50 text-sky-100 font-semibold' 
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]'
                     }`}
                     title={`คลิกเพื่อดูรายละเอียด: ${summaryText}`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <span className={`font-mono font-extrabold uppercase w-14 shrink-0 ${isCurrentDay ? 'text-sm text-cyan-300 drop-shadow' : 'text-xs text-cyan-400'}`}>
+                      <span className={`font-mono tabular-nums font-semibold uppercase w-16 shrink-0 ${isCurrentDay ? 'text-xs text-sky-300' : 'text-xs text-[var(--text-muted)]'}`}>
                         {format(day, 'EEE d/M')}
                       </span>
                       <MarqueeText 
                         text={summaryText} 
-                        className={isCurrentDay ? 'text-[13px] text-white font-extrabold tracking-wide' : 'text-xs sm:text-[12.5px] font-semibold text-gray-100 group-hover:text-cyan-300'} 
+                        className={isCurrentDay ? 'text-[13px] text-[var(--text-main)] font-semibold' : 'text-[12.5px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-main)]'} 
                       />
                     </div>
 
                     {isCurrentDay && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0 ml-1 shadow-[0_0_10px_#06b6d4]" />
+                      <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0 ml-1" />
                     )}
                   </button>
                 );
@@ -358,10 +359,10 @@ const EmployeeCard = ({ employee, currentDate, scheduleViewMode = 'weekly', onOp
                         e.stopPropagation();
                         onOpenDayModal(employee, day, dayEvents);
                       }}
-                      className={`flex items-center justify-between text-left px-2.5 py-1 rounded-lg border text-[11px] transition-all cursor-pointer ${
+                      className={`flex items-center justify-between text-left px-2.5 py-1 rounded-lg border text-[11px] transition-colors cursor-pointer ${
                         isCurrentDay 
-                          ? 'bg-cyan-950/90 border-cyan-500/80 text-cyan-200 font-bold shadow-sm' 
-                          : 'bg-slate-900/80 border-slate-800/80 text-gray-300 hover:text-white'
+                          ? 'bg-sky-500/12 border-sky-400/50 text-sky-200 font-semibold' 
+                          : 'bg-[var(--bg-surface)]/75 border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       <span className="font-mono font-bold text-gray-400 mr-1 shrink-0">{format(day, 'EEE d/M')}</span>

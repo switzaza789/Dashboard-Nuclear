@@ -15,20 +15,65 @@ let fetchPromise = null;
 // Dynamic email lookup map populated from Config / GAS data
 let dynamicEmailMap = {};
 
+const CALENDAR_CACHE_KEY = 'calendar_cache_v1';
+
 // Invalidate cache
 export const invalidateCalendarCache = () => {
   cachedResponse = null;
   dataCache = null;
   employeeConfigCache = null;
   fetchPromise = null;
+  try {
+    localStorage.removeItem(CALENDAR_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 };
 
-// Fetch all sheet data once and cache it
+// Fetch all sheet data once and cache it (stale-while-revalidate via localStorage)
 const getAllData = async (forceRefresh = false) => {
+  if (!GAS_API_URL) {
+    return { events: [], config: null };
+  }
   if (forceRefresh) {
     invalidateCalendarCache();
   }
   if (dataCache) return { events: dataCache, config: employeeConfigCache };
+  if (!forceRefresh) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CALENDAR_CACHE_KEY) || 'null');
+      if (saved && Array.isArray(saved.events)) {
+        dataCache = saved.events;
+        employeeConfigCache = saved.config ?? null;
+        // Revalidate silently in background
+        if (!fetchPromise) {
+          fetchPromise = axios.get(GAS_API_URL).then(res => {
+            cachedResponse = res.data;
+            if (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
+              dataCache = Array.isArray(res.data.events) ? res.data.events : (Array.isArray(res.data.data) ? res.data.data : []);
+              employeeConfigCache = Array.isArray(res.data.config) ? res.data.config : [];
+            } else if (Array.isArray(res.data)) {
+              dataCache = res.data;
+              employeeConfigCache = null;
+            }
+            try {
+              localStorage.setItem(CALENDAR_CACHE_KEY, JSON.stringify({ events: dataCache, config: employeeConfigCache, ts: Date.now() }));
+            } catch {
+              // Ignore storage quota errors
+            }
+            fetchPromise = null;
+            return { events: dataCache, config: employeeConfigCache };
+          }).catch(() => {
+            fetchPromise = null;
+            return { events: dataCache, config: employeeConfigCache };
+          });
+        }
+        return { events: dataCache, config: employeeConfigCache };
+      }
+    } catch {
+      // Ignore corrupt cache
+    }
+  }
   if (fetchPromise) return fetchPromise;
   
   fetchPromise = axios.get(GAS_API_URL).then(res => {
@@ -44,6 +89,12 @@ const getAllData = async (forceRefresh = false) => {
     } else {
       dataCache = [];
       employeeConfigCache = null;
+    }
+
+    try {
+      localStorage.setItem(CALENDAR_CACHE_KEY, JSON.stringify({ events: dataCache, config: employeeConfigCache, ts: Date.now() }));
+    } catch {
+      // Ignore storage quota errors
     }
     
     fetchPromise = null;

@@ -3,8 +3,22 @@ import { Car, RefreshCw, ArrowLeft, Calendar, Gauge, ShieldAlert, Wrench, Batter
 import { fetchVehicleData, extractDriveFileId } from '../api/vehicle';
 
 const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, rowSpan: 1 } }) => {
-  const [vehicles, setVehicles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [vehicles, setVehicles] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('vehicle_cache_v1') || 'null');
+      return Array.isArray(cached?.data) ? cached.data : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('vehicle_cache_v1') || 'null');
+      return !(Array.isArray(cached?.data) && cached.data.length > 0);
+    } catch {
+      return true;
+    }
+  });
   const [selectedVehicleId, setSelectedVehicleId] = useState(null);
   const [failedImages, setFailedImages] = useState({});
   const [imageFallbackStage, setImageFallbackStage] = useState({});
@@ -39,18 +53,27 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
   const loadData = async (isSilent = false) => {
     if (!isSilent) setLoading(true);
     const data = await fetchVehicleData();
-    setVehicles(data);
+    if (Array.isArray(data) && data.length > 0) {
+      setVehicles(data);
+      try {
+        localStorage.setItem('vehicle_cache_v1', JSON.stringify({ data, ts: Date.now() }));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
     setLastSyncTime(new Date());
     if (!isSilent) setLoading(false);
   };
 
   useEffect(() => {
-    loadData();
-    // 🔄 Auto-Sync Google Sheets background refresh every 60 seconds
+    const hasCache = vehicles.length > 0;
+    loadData(hasCache);
+    // Auto-Sync Google Sheets background refresh every 60 seconds
     const interval = setInterval(() => {
       loadData(true);
     }, 60000);
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedVehicle = useMemo(() => {
@@ -123,100 +146,103 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
       };
     }
     if (rowSpan >= 2) {
-      // 🔵 1x2 TALL VERTICAL (2 Slots Tall)
+      // 1x2 TALL VERTICAL: 2-column grid to show all 10 vehicles simultaneously
       return {
-        gridCols: 'grid-cols-1 sm:grid-cols-2',
-        imageHeight: 'h-24 sm:h-28',
-        leftColWidth: 'w-[40%]',
-        rightColWidth: 'w-[60%]',
+        gridCols: 'grid-cols-2',
+        imageHeight: 'h-full',
+        leftColWidth: 'w-[38%]',
+        rightColWidth: 'w-[62%]',
         textSize: 'text-[9.5px]',
         badgeTextSize: 'text-[9.5px]',
-        padding: 'p-2.5',
-        gap: 'gap-2.5'
+        padding: 'p-1.5',
+        gap: 'gap-2',
+        fillRows: true
       };
     }
-    // 🟢 1x1 COMPACT DEFAULT (1 Slot)
+    // 1x1 COMPACT DEFAULT: 2-column grid to show all vehicles
     return {
-      gridCols: 'grid-cols-1 sm:grid-cols-2',
-      imageHeight: 'h-16 sm:h-20',
-      leftColWidth: 'w-[38%]',
-      rightColWidth: 'w-[62%]',
+      gridCols: 'grid-cols-2',
+      imageHeight: 'h-full',
+      leftColWidth: 'w-[36%]',
+      rightColWidth: 'w-[64%]',
       textSize: 'text-[9px]',
       badgeTextSize: 'text-[9px]',
-      padding: 'p-2',
-      gap: 'gap-2'
+      padding: 'p-1.5',
+      gap: 'gap-1.5',
+      fillRows: true
     };
   }, [colSpan, rowSpan]);
 
   return (
     <div
       id={`dashboard-slot-${slotNumber}`}
-      className="glass-panel flex flex-col min-w-0 min-h-0 h-full border border-white/10 bg-slate-900/60 rounded-2xl relative overflow-hidden p-3 backdrop-blur-md"
+      className="panel-surface flex flex-col min-w-0 min-h-0 h-full rounded-2xl relative overflow-hidden p-3.5"
     >
       {/* Panel Header */}
-      <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/80 shrink-0">
+      <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[var(--border-subtle)] shrink-0 pr-8">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 shrink-0">
-            <Car size={16} />
+          <div className="p-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-sky-400 shrink-0">
+            <Car size={15} />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs font-bold text-gray-100 truncate flex items-center gap-1.5">
-              ยานพาหนะ & พ.ร.บ./ภาษี
-              <span className="text-[9px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono">
-                SLOT {slotNumber} ({colSpan}x{rowSpan})
-              </span>
+            <h3 className="text-sm font-semibold text-[var(--text-main)] truncate tracking-tight">
+              ยานพาหนะ & เอกสาร
             </h3>
-            <p className="text-[10px] text-gray-400 truncate">
-              {selectedVehicle ? `กำลังแสดง: ${selectedVehicle.licensePlate} (${selectedVehicle.model})` : `แสดงครบทุกคัน (${vehicles.length} คัน)`}
+            <p className="text-[11px] text-[var(--text-muted)] truncate">
+              {selectedVehicle ? `${selectedVehicle.licensePlate} (${selectedVehicle.model})` : `ทั้งหมด ${vehicles.length} คัน`}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="hidden sm:flex items-center gap-1 text-[9.5px] text-emerald-400 font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 shadow-sm" title="ซิงก์ข้อมูลสดจาก Google Sheets ทุก 1 นาที">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> LIVE Sheet
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] text-emerald-300 font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25" title="ซิงก์ข้อมูลสดจาก Google Sheets ทุก 1 นาที">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            LIVE
           </span>
           {selectedVehicle && (
             <button
               onClick={() => setSelectedVehicleId(null)}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 text-[11px] font-medium border border-slate-700 transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-main)] text-[11px] font-medium border border-[var(--border-subtle)] transition-colors"
             >
               <ArrowLeft size={12} /> ทั้งหมด
             </button>
           )}
           <button
-            onClick={loadData}
+            onClick={() => loadData(false)}
             disabled={loading}
-            className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-subtle)] transition-colors disabled:opacity-50"
             title="รีเฟรชข้อมูลรถยนต์"
+            aria-label="Refresh vehicle data"
           >
-            <RefreshCw size={13} className={loading ? "animate-spin text-cyan-400" : ""} />
+            <RefreshCw size={13} className={loading ? "animate-spin text-sky-400" : ""} />
           </button>
         </div>
       </div>
 
-      {/* 📊 RISK SUMMARY COUNTER BAR */}
+      {/* Risk Summary KPI Strip */}
       {!loading && !selectedVehicle && (
-        <div className="flex items-center justify-between gap-1.5 px-3 py-1.5 bg-slate-950/90 border border-slate-700/80 rounded-xl mb-2 shrink-0 shadow-md text-xs">
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] rounded-xl mb-2.5 shrink-0 text-[11px] tabular-nums">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-extrabold text-gray-200">สรุปความเสี่ยง:</span>
             {riskSummary.danger > 0 && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-red-950/90 border border-red-500 text-red-200 font-extrabold flex items-center gap-1 shadow-[0_0_10px_rgba(239,68,68,0.4)]">
-                🔴 หมดอายุ {riskSummary.danger} คัน
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/35 text-red-200 font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                หมดอายุ {riskSummary.danger}
               </span>
             )}
             {riskSummary.warning > 0 && (
-              <span className="px-2.5 py-0.5 rounded-lg bg-amber-950/90 border border-amber-500 text-amber-200 font-extrabold flex items-center gap-1 shadow-[0_0_10px_rgba(245,158,11,0.4)]">
-                🟡 ใกล้เตือน {riskSummary.warning} คัน
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-200 font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                ใกล้เตือน {riskSummary.warning}
               </span>
             )}
-            <span className="px-2.5 py-0.5 rounded-lg bg-emerald-950/90 border border-emerald-500 text-emerald-200 font-extrabold flex items-center gap-1">
-              🟢 ปกติ {riskSummary.normal} คัน
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              ปกติ {riskSummary.normal}
             </span>
           </div>
 
-          <span className="text-xs text-gray-300 font-mono font-bold">
-            รวม {riskSummary.total} คัน
+          <span className="text-[11px] text-[var(--text-muted)] font-mono font-semibold shrink-0">
+            {riskSummary.total} คัน
           </span>
         </div>
       )}
@@ -408,22 +434,25 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
           /* ======================================================== */
           /* 📌 PROMINENT & PERFECTLY PROPORTIONED CARDS (1x1, 1x2, 2x1, 2x2) */
           /* ======================================================== */
-          <div className={`grid ${layoutConfig.gridCols} ${layoutConfig.gap} overflow-y-auto custom-scrollbar pr-1 h-full min-h-0`}>
+          <div
+            className={`grid ${layoutConfig.gridCols} ${layoutConfig.gap} h-full min-h-0 ${
+              layoutConfig.fillRows ? 'auto-rows-fr overflow-hidden' : 'auto-rows-max content-start overflow-y-auto custom-scrollbar pr-1'
+            }`}
+          >
             {vehicles.map(v => (
               <div
                 key={v.id}
                 onClick={() => setSelectedVehicleId(v.id)}
-                className={`bg-slate-950/95 hover:bg-slate-900 border ${v.overallStatus === 'danger'
-                    ? 'border-red-500/70 shadow-[0_0_12px_rgba(239,68,68,0.25)]'
+                className={`bg-[var(--bg-elevated)]/80 hover:bg-[var(--bg-hover)] border ${v.overallStatus === 'danger'
+                    ? 'border-red-500/50'
                     : v.overallStatus === 'warning'
-                      ? 'border-amber-500/70 shadow-[0_0_12px_rgba(245,158,11,0.25)]'
-                      : 'border-slate-800 hover:border-cyan-500/50'
-                  } rounded-xl ${layoutConfig.padding} flex flex-row gap-2 transition-all cursor-pointer group relative overflow-hidden select-none hover:scale-[1.01] items-stretch`}
+                      ? 'border-amber-500/45'
+                      : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                  } rounded-xl ${layoutConfig.padding} flex flex-row gap-2.5 transition-colors cursor-pointer group relative overflow-hidden select-none items-stretch`}
               >
-                {/* 👈 LEFT COLUMN: FULL IMAGE WITH FLOATING TRANSPARENT MODEL & PLATE BADGES */}
-                <div className={`${layoutConfig.leftColWidth} flex flex-col shrink-0`}>
-                  {/* Car Image Box with Floating Glassmorphism Overlay */}
-                  <div className="relative w-full h-full min-h-[90px] bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center border border-slate-800">
+                {/* LEFT COLUMN: Thumbnail with crisp gradient & model/plate */}
+                <div className={`${layoutConfig.leftColWidth} flex flex-col shrink-0 min-h-0`}>
+                  <div className="relative w-full h-full min-h-[54px] bg-[var(--bg-canvas)] rounded-lg overflow-hidden flex items-center justify-center border border-[var(--border-subtle)]">
                     {getVehicleImgSrc(v) && !failedImages[v.id] ? (
                       <img
                         src={getVehicleImgSrc(v)}
@@ -439,7 +468,7 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
                     )}
 
                     {/* Dark gradient for text readability */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-black/40 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/15 to-black/55 pointer-events-none" />
 
                     {/* Top Status Indicator Dot */}
                     <div className="absolute top-1 right-1.5 z-10">
@@ -466,56 +495,57 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
                   </div>
                 </div>
 
-                {/* 👉 RIGHT COLUMN: รายละเอียดแจ้งเตือน (บน) + ข้อมูลอื่น (ล่าง) */}
-                <div className={`${layoutConfig.rightColWidth} flex flex-col justify-between gap-1.5 min-w-0 flex-1`}>
-                  {/* 🚨 TOP BOX: รายละเอียดแจ้งเตือน */}
-                  <div className="flex flex-col gap-1">
+                {/* RIGHT COLUMN: Alert summary + compact stats */}
+                <div className={`${layoutConfig.rightColWidth} flex flex-col justify-between gap-1 min-w-0 flex-1 min-h-0 overflow-hidden`}>
+                  <div className="flex flex-col gap-0.5 min-w-0 overflow-hidden">
                     {v.riskReasons && v.riskReasons.length > 0 ? (
-                      v.riskReasons.map((reason, rIdx) => (
+                      v.riskReasons.slice(0, 2).map((reason, rIdx) => (
                         <div
                           key={rIdx}
-                          className="text-[11px] sm:text-[11.5px] px-2 py-1.5 rounded-lg font-extrabold flex items-start gap-1.5 border shadow-md"
-                          style={{
-                            backgroundColor: reason.level === 'danger' ? 'rgba(69, 10, 10, 0.95)' : reason.level === 'warning' ? 'rgba(69, 26, 3, 0.95)' : 'rgba(30, 41, 59, 0.9)',
-                            borderColor: reason.level === 'danger' ? '#ef4444' : reason.level === 'warning' ? '#f59e0b' : '#475569',
-                            color: reason.level === 'danger' ? '#fef2f2' : reason.level === 'warning' ? '#fffbeb' : '#e2e8f0',
-                            boxShadow: reason.level === 'danger' ? '0 0 12px rgba(239, 68, 68, 0.45)' : reason.level === 'warning' ? '0 0 12px rgba(245, 158, 11, 0.35)' : 'none'
-                          }}
+                          className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold flex items-center gap-1 border min-w-0 ${
+                            reason.level === 'danger'
+                              ? 'bg-red-500/15 border-red-500/40 text-red-200'
+                              : reason.level === 'warning'
+                                ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+                                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                          }`}
+                          title={reason.message}
                         >
-                          {reason.level === 'danger' && <AlertCircle size={13} className="text-red-400 shrink-0 mt-0.5 animate-pulse" />}
-                          {reason.level === 'warning' && <AlertTriangle size={13} className="text-amber-400 shrink-0 mt-0.5" />}
-                          {reason.level === 'info' && <Info size={13} className="text-cyan-400 shrink-0 mt-0.5" />}
-                          <span className="leading-snug break-words">{reason.message}</span>
+                          {reason.level === 'danger' && <AlertCircle size={11} className="text-red-400 shrink-0" />}
+                          {reason.level === 'warning' && <AlertTriangle size={11} className="text-amber-400 shrink-0" />}
+                          {reason.level === 'info' && <Info size={11} className="text-sky-400 shrink-0" />}
+                          <span className="truncate leading-tight">{reason.message}</span>
                         </div>
                       ))
                     ) : (
-                      <div className="text-[11px] text-emerald-400 font-extrabold px-2 py-1 bg-emerald-950/50 border border-emerald-700/60 rounded-lg flex items-center gap-1.5">
-                        <CheckCircle2 size={12} /> สถานะและเอกสารปกติ
+                      <div className="text-[10px] text-emerald-300 font-semibold px-1.5 py-0.5 bg-emerald-500/10 border border-emerald-500/25 rounded-md flex items-center gap-1 truncate">
+                        <CheckCircle2 size={11} className="shrink-0" />
+                        <span className="truncate">ปกติ</span>
                       </div>
                     )}
                   </div>
 
-                  {/* 📊 BOTTOM BOX: ข้อมูลอื่น (STATS TABLE) */}
-                  <div className={`bg-slate-900/90 p-1.5 rounded-lg border border-slate-800 ${layoutConfig.textSize} grid grid-cols-2 gap-x-1.5 gap-y-0.5 shrink-0`}>
-                    <div>
-                      <span className="text-gray-400 block text-[8px]">เลขไมล์ล่าสุด</span>
-                      <span className="font-mono font-bold text-gray-200">{v.lastMileage}</span>
+                  {/* Compact Stats Grid */}
+                  <div className={`bg-[var(--bg-surface)] px-1.5 py-1 rounded-md border border-[var(--border-subtle)] grid grid-cols-2 gap-x-1.5 gap-y-0.5 shrink-0 tabular-nums leading-tight`}>
+                    <div className="min-w-0">
+                      <span className="text-[var(--text-dim)] block text-[8.5px]">ไมล์</span>
+                      <span className="font-mono font-semibold text-[var(--text-secondary)] text-[9.5px] block truncate">{v.lastMileage}</span>
                     </div>
-                    <div>
-                      <span className="text-gray-400 block text-[8.5px]">พ.ร.บ./ภาษี</span>
-                      <span className={`font-mono font-bold ${v.taxStatus.status === 'danger' ? 'text-red-400 font-extrabold' : v.taxStatus.status === 'warning' ? 'text-amber-400' : 'text-gray-200'}`}>
+                    <div className="min-w-0">
+                      <span className="text-[var(--text-dim)] block text-[8.5px]">ภาษี</span>
+                      <span className={`font-mono font-semibold text-[9.5px] block truncate ${v.taxStatus.status === 'danger' ? 'text-red-300' : v.taxStatus.status === 'warning' ? 'text-amber-300' : 'text-[var(--text-secondary)]'}`}>
                         {v.taxExpireDate}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-gray-400 block text-[8.5px]">ประกันภัย</span>
-                      <span className={`font-mono font-bold ${v.insuranceStatus.status === 'danger' ? 'text-red-400 font-extrabold' : 'text-gray-200'}`}>
+                    <div className="min-w-0">
+                      <span className="text-[var(--text-dim)] block text-[8.5px]">ประกัน</span>
+                      <span className={`font-mono font-semibold text-[9.5px] block truncate ${v.insuranceStatus.status === 'danger' ? 'text-red-300' : 'text-[var(--text-secondary)]'}`}>
                         {v.insuranceExpireDate}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-gray-400 block text-[8.5px]">รอบเช็คระยะ</span>
-                      <span className="font-mono font-bold text-cyan-300">
+                    <div className="min-w-0">
+                      <span className="text-[var(--text-dim)] block text-[8.5px]">เช็ค</span>
+                      <span className="font-mono font-semibold text-sky-300 text-[9.5px] block truncate">
                         {v.nextServiceStatus ? v.nextServiceStatus.nextDateStr : (v.lastServiceDate || '-')}
                       </span>
                     </div>

@@ -1,39 +1,36 @@
-import { Settings, Save, X, RotateCcw, ArrowRightLeft } from 'lucide-react';
+import { Save, X, RotateCcw } from 'lucide-react';
 
 const DashboardLayoutToolbar = ({
   isEditingLayout,
   isDirty,
   isSaving,
-  onStartEdit,
   onSave,
   onCancel,
   onReset,
-  onApplySwapPreset,
-  layoutKind,
 }) => {
   if (!isEditingLayout) {
     return null;
   }
 
   return (
-    <div className="w-full bg-[#1e293b]/90 border-b border-[#334155] px-6 py-2 flex items-center justify-between z-30 animate-in slide-in-from-top-4 duration-200 shrink-0">
-      <div className="flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-        <span className="text-xs font-bold text-white uppercase tracking-wider">
-          โหมดปรับแต่งบอร์ด (Layout Customization)
+    <div className="w-full bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] px-4 py-2 flex items-center justify-between z-30 shrink-0">
+      <div className="flex items-center gap-2.5">
+        <span className="w-2 h-2 rounded-full bg-sky-400" aria-hidden="true" />
+        <span className="text-xs font-semibold text-[var(--text-main)] tracking-wide">
+          โหมดปรับแต่งตำแหน่งแผงบอร์ด
         </span>
         {isDirty && (
-          <span className="text-[10px] bg-cyan-900/40 text-cyan-400 px-2 py-0.5 rounded-full border border-cyan-500/20">
+          <span className="text-[11px] bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full border border-amber-500/30 font-medium">
             ยังไม่ได้บันทึก
           </span>
         )}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onReset}
-          className="flex items-center gap-1 px-3 py-1.5 bg-[#1f2937] hover:bg-slate-700 text-gray-300 rounded-xl transition-colors text-xs font-semibold border border-gray-700 cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] rounded-lg transition-colors text-xs font-medium border border-[var(--border-subtle)]"
           aria-label="Reset layout to default"
         >
           <RotateCcw size={12} />
@@ -43,7 +40,7 @@ const DashboardLayoutToolbar = ({
         <button
           type="button"
           onClick={onCancel}
-          className="flex items-center gap-1 px-3 py-1.5 bg-[#1f2937] hover:bg-red-950/40 text-gray-300 hover:text-red-300 rounded-xl transition-colors text-xs font-semibold border border-gray-700 hover:border-red-900/60 cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-red-500/10 text-[var(--text-secondary)] hover:text-red-300 rounded-lg transition-colors text-xs font-medium border border-[var(--border-subtle)] hover:border-red-500/30"
           aria-label="Cancel customization"
         >
           <X size={12} />
@@ -54,10 +51,10 @@ const DashboardLayoutToolbar = ({
           type="button"
           onClick={onSave}
           disabled={!isDirty || isSaving}
-          className={`flex items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
             isDirty && !isSaving
-              ? 'bg-cyan-600 hover:bg-cyan-500 text-white border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
-              : 'bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed'
+              ? 'bg-sky-500 hover:bg-sky-400 text-slate-950 border-sky-400'
+              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-dim)]'
           }`}
           aria-label="Save layout changes"
         >
