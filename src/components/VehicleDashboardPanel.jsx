@@ -2,6 +2,11 @@ import { useState, useEffect, useMemo } from 'react';
 import { Car, RefreshCw, ArrowLeft, Calendar, Gauge, ShieldAlert, Wrench, Battery, AlertTriangle, CheckCircle2, AlertCircle, Info, Clock } from 'lucide-react';
 import { fetchVehicleData, extractDriveFileId } from '../api/vehicle';
 
+const formatShortDate = (dateStr) => {
+  if (!dateStr || dateStr === '-') return '-';
+  return String(dateStr).replace(/(\d{1,2}\/\d{1,2}\/)(?:20|25)(\d{2})\b/, '$1$2');
+};
+
 const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, rowSpan: 1 } }) => {
   const [vehicles, setVehicles] = useState(() => {
     try {
@@ -22,6 +27,7 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
   const [selectedVehicleId, setSelectedVehicleId] = useState(null);
   const [failedImages, setFailedImages] = useState({});
   const [imageFallbackStage, setImageFallbackStage] = useState({});
+  const [hoveredVehicle, setHoveredVehicle] = useState(null);
 
   const colSpan = placement?.columnSpan || 1;
   const rowSpan = placement?.rowSpan || 1;
@@ -442,7 +448,15 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
             {vehicles.map(v => (
               <div
                 key={v.id}
-                onClick={() => setSelectedVehicleId(v.id)}
+                onClick={() => {
+                  setHoveredVehicle(null);
+                  setSelectedVehicleId(v.id);
+                }}
+                onMouseEnter={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setHoveredVehicle({ vehicle: v, rect });
+                }}
+                onMouseLeave={() => setHoveredVehicle(null)}
                 className={`bg-[var(--bg-elevated)]/80 hover:bg-[var(--bg-hover)] border ${v.overallStatus === 'danger'
                     ? 'border-red-500/50'
                     : v.overallStatus === 'warning'
@@ -533,20 +547,20 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
                     </div>
                     <div className="min-w-0">
                       <span className="text-[var(--text-dim)] block text-[8.5px]">ภาษี</span>
-                      <span className={`font-mono font-semibold text-[9.5px] block truncate ${v.taxStatus.status === 'danger' ? 'text-red-300' : v.taxStatus.status === 'warning' ? 'text-amber-300' : 'text-[var(--text-secondary)]'}`}>
-                        {v.taxExpireDate}
+                      <span className={`font-mono font-semibold text-[9.5px] block ${v.taxStatus.status === 'danger' ? 'text-red-300' : v.taxStatus.status === 'warning' ? 'text-amber-300' : 'text-[var(--text-secondary)]'}`}>
+                        {formatShortDate(v.taxExpireDate)}
                       </span>
                     </div>
                     <div className="min-w-0">
                       <span className="text-[var(--text-dim)] block text-[8.5px]">ประกัน</span>
-                      <span className={`font-mono font-semibold text-[9.5px] block truncate ${v.insuranceStatus.status === 'danger' ? 'text-red-300' : 'text-[var(--text-secondary)]'}`}>
-                        {v.insuranceExpireDate}
+                      <span className={`font-mono font-semibold text-[9.5px] block ${v.insuranceStatus.status === 'danger' ? 'text-red-300' : 'text-[var(--text-secondary)]'}`}>
+                        {formatShortDate(v.insuranceExpireDate)}
                       </span>
                     </div>
                     <div className="min-w-0">
                       <span className="text-[var(--text-dim)] block text-[8.5px]">เช็ค</span>
-                      <span className="font-mono font-semibold text-sky-300 text-[9.5px] block truncate">
-                        {v.nextServiceStatus ? v.nextServiceStatus.nextDateStr : (v.lastServiceDate || '-')}
+                      <span className="font-mono font-semibold text-sky-300 text-[9.5px] block">
+                        {formatShortDate(v.nextServiceStatus ? v.nextServiceStatus.nextDateStr : (v.lastServiceDate || '-'))}
                       </span>
                     </div>
                   </div>
@@ -556,6 +570,87 @@ const VehicleDashboardPanel = ({ slotNumber = 6, placement = { columnSpan: 1, ro
           </div>
         )}
       </div>
+
+      {/* Hover Tooltip — shows full alert messages & full 4-digit dates without clipping */}
+      {hoveredVehicle && !selectedVehicle && (() => {
+        const { vehicle: hv, rect } = hoveredVehicle;
+        const tooltipWidth = 280;
+        const margin = 10;
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const openLeft = rect.right + margin + tooltipWidth > vw;
+        const left = openLeft
+          ? Math.max(8, rect.left - tooltipWidth - margin)
+          : rect.right + margin;
+        const top = Math.min(Math.max(8, rect.top), vh - 220);
+
+        return (
+          <div
+            className="fixed z-[9999] pointer-events-none bg-[var(--bg-surface)]/98 border border-[var(--border-strong)] rounded-2xl p-3 shadow-2xl backdrop-blur-md flex flex-col gap-2 text-left"
+            style={{ left, top, width: tooltipWidth }}
+          >
+            <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-[var(--border-subtle)]">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-[var(--text-main)] truncate">{hv.model}</div>
+                <div className="text-[11px] font-mono text-sky-300 font-semibold">{hv.licensePlate}</div>
+              </div>
+              {getStatusBadge(hv.overallStatus, true)}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              {hv.riskReasons && hv.riskReasons.length > 0 ? (
+                hv.riskReasons.map((reason, idx) => (
+                  <div
+                    key={idx}
+                    className={`text-[11px] px-2 py-1.5 rounded-lg border font-medium flex items-start gap-1.5 ${
+                      reason.level === 'danger'
+                        ? 'bg-red-500/15 border-red-500/40 text-red-200'
+                        : reason.level === 'warning'
+                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {reason.level === 'danger' && <AlertCircle size={13} className="text-red-400 shrink-0 mt-0.5" />}
+                    {reason.level === 'warning' && <AlertTriangle size={13} className="text-amber-400 shrink-0 mt-0.5" />}
+                    {reason.level === 'info' && <Info size={13} className="text-sky-400 shrink-0 mt-0.5" />}
+                    <span className="leading-snug break-words">{reason.message}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="text-[11px] text-emerald-300 font-medium px-2 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span>สถานะและเอกสารปกติทุกอย่าง</span>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-[var(--border-subtle)] text-[10.5px] tabular-nums">
+              <div>
+                <span className="text-[var(--text-dim)] block text-[9.5px]">เลขไมล์</span>
+                <span className="font-mono font-semibold text-[var(--text-main)]">{hv.lastMileage}</span>
+              </div>
+              <div>
+                <span className="text-[var(--text-dim)] block text-[9.5px]">พ.ร.บ./ภาษี</span>
+                <span className={`font-mono font-semibold ${hv.taxStatus.status === 'danger' ? 'text-red-300' : hv.taxStatus.status === 'warning' ? 'text-amber-300' : 'text-[var(--text-main)]'}`}>
+                  {hv.taxExpireDate}
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--text-dim)] block text-[9.5px]">ประกันภัย</span>
+                <span className={`font-mono font-semibold ${hv.insuranceStatus.status === 'danger' ? 'text-red-300' : 'text-[var(--text-main)]'}`}>
+                  {hv.insuranceExpireDate}
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--text-dim)] block text-[9.5px]">รอบเช็คระยะ</span>
+                <span className="font-mono font-semibold text-sky-300">
+                  {hv.nextServiceStatus ? hv.nextServiceStatus.nextDateStr : (hv.lastServiceDate || '-')}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
